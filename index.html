@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Sis Adası: Son Fener</title>
+<meta name="claude:search" content="Telefonda oynanan 3D ada macerası. Ada adlı bir çocuk olarak ışık kristallerini toplayıp sönmüş feneri yakarsın. Gece, sis, perspektif kamera, dokunmatik kontroller ve kısa bir hikâye.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{height:100%;overflow:hidden;background:#0b1630;color:#f4ecd8;font-family:system-ui,sans-serif;touch-action:none}
+#app{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;transform-origin:0 0}
+canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
+.ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(6,12,28,.72);z-index:5;text-align:center}
+.card{max-width:600px;max-height:100%;overflow:auto;background:#13223f;border:1px solid #d9a94a;border-radius:18px;padding:14px 22px}
+h1{font:700 23px Georgia,serif;color:#ffd27a;margin-bottom:4px}
+.card p{line-height:1.4;margin:6px 0;font-size:14px}
+button{font:600 15px system-ui;border:0;border-radius:30px;padding:10px 18px;margin-right:4px;background:#ffc457;color:#1b1406;margin-top:8px}
+button.alt{background:transparent;color:#f4ecd8;border:1px solid #6b7da8;margin-left:6px}
+#hud{position:absolute;left:44px;right:44px;top:10px;display:flex;justify-content:space-between;gap:8px;z-index:2;font-size:14px;pointer-events:none}
+#hud div{background:rgba(10,20,45,.7);padding:8px 13px;border-radius:20px}
+#snd,#menu{pointer-events:auto}
+#hint{position:absolute;left:205px;right:205px;top:52px;text-align:center;font-size:13px;text-shadow:0 1px 4px #000;z-index:2;pointer-events:none}
+.act{position:absolute;z-index:3;border-radius:50%;margin:0;padding:0;touch-action:none;border:2px solid rgba(255,255,255,.35)}
+#jump{width:78px;height:78px;right:44px;bottom:30px;background:rgba(130,170,255,.4);color:#fff}
+#light{width:68px;height:68px;right:134px;bottom:18px;background:rgba(255,196,87,.65)}
+#joy,#knob{position:absolute;border-radius:50%;pointer-events:none;z-index:2}
+#joy{width:120px;height:120px;border:2px solid rgba(255,255,255,.3);left:48px;bottom:24px}
+#knob{width:52px;height:52px;background:rgba(255,255,255,.45)}
+#run{width:68px;height:68px;right:50px;bottom:124px;background:rgba(120,230,160,.45);color:#fff}
+#jump.climb{background:rgba(70,200,110,.85);border-color:#fff}
+#hp{position:absolute;left:44px;top:52px;width:150px;background:rgba(10,20,45,.7);border-radius:14px;padding:6px 10px;z-index:2;font-size:12px;pointer-events:none}
+#bar{display:flex;gap:3px;margin-top:3px}#bar i{flex:1;height:9px;border-radius:5px;background:#3a425c}#bar i.on{background:#ff5468}
+#langs button{font-size:12px;padding:5px 11px;margin:0 2px 4px;background:transparent;color:#f4ecd8;border:1px solid #6b7da8}
+#langs button.sel{background:#f4ecd8;color:#1b1406}
+.act{font-size:14px!important}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+<canvas id="c"></canvas>
+<div id="hud"><div id="count">✦ 0 / 9</div><div id="zone">Sis Adası</div><div id="snd">🔊</div><div id="menu">☰ Menü</div></div>
+<div id="hint"></div>
+<div id="hp"><span id="hplab"></span><div id="bar"></div></div>
+<div id="joy"></div><div id="knob"></div>
+<button class="act" id="light">Işık</button>
+<button class="act" id="jump">Zıpla</button>
+<button class="act" id="run">Koş</button>
+<div class="ov" id="ov"><div class="card">
+<div id="langs"><button data-l="tr">Türkçe</button><button data-l="en">English</button><button data-l="ru">Русский</button><button data-l="ja">日本語</button></div>
+<h1 id="title">Son Fener</h1>
+<div id="text"></div>
+<button id="go" class="hide">Devam et</button><span id="modes"><button data-m="0">Kolay • 9</button><button data-m="1">Orta • 15</button><button data-m="2">Zor • 20</button></span>
+</div></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const canvas=$('c');
+const T={"tr":{"title":"Son Fener","intro":["Sen Ada'sın. Deden Yusuf, Sis Adası'nın fener bekçisi.","Üç gece önce fener söndü. Deden ise hâlâ denizde, sisin içinde evin yolunu arıyor.","Fenerin ışığı kristallere ayrılıp adaya saçıldı. Onları topla ve feneri yeniden yak."],"help":"Sol yarı: yürü • Sağ yarı: kamera • Koş • Zıplayınca Tırman • Işık: gölgeleri dağıtır","modes":["Kolay","Orta","Zor"],"go":"Devam et","menu":"☰ Menü","jump":"Zıpla","climb":"Tırman","run":"Koş","light":"Işık","hp":"Can","reset":"Yeni bir mod seçersen kayıtlı ilerleme sıfırlanır.","follow":"Mavi ışık sütunlarını takip et.","crystal":"Bir ışık kristali buldun!","swim":"Deniz çok soğuk! Kıyıya döndün.","hit":"Gölge sana zarar verdi!","lit":"Fener yanıyor! Denize bak…","need":"Fener için {n} kristal daha gerek.","zones":["Fener Meydanı","Fısıltı Ormanı","Eski Harabe","Rüzgâr Kayalığı","Mantar Vadisi"],"notes":[["Dedenin defteri: Orman","Ada doğduğu gece feneri ilk kez onun için yaktım. Sanki ışık o gün daha parlaktı."],["Dedenin defteri: Harabe","Sis gölgeleri korkutucu görünür. Aslında sadece ışıktan çekinirler."],["Dedenin defteri: Kayalık","Yolumu kaybedersem bilirim: Ada o feneri yakmanın bir yolunu bulur."],["Dedenin defteri: Mantar Vadisi","Mantarlar geceleri parlar. Ada küçükken onlara yıldız tarlası derdi."]],"allc":"Tüm kristaller sende. Fenere koş!","endT":"Dede eve döndü","end":["Işık sisi yardı. Ufukta küçük bir tekne belirdi.","“Biliyordum,” dedi deden sana sarılırken. “Benim küçük fener bekçim.”","SON"],"endB":"Adada gezmeye devam et","deadT":"Gölgeler seni yendi","dead":"Canın bitti. Macera baştan başlıyor.","again":"Tekrar dene"},"en":{"title":"The Last Lighthouse","intro":["You are Ada. Your grandpa Yusuf keeps the lighthouse on Mist Island.","Three nights ago the light went out. Grandpa is still at sea, searching for home through the fog.","The light broke into crystals and scattered across the island. Gather them and relight the lighthouse."],"help":"Left half: walk • Right half: camera • Run • Jump to Climb • Light: scatters shadows","modes":["Easy","Medium","Hard"],"go":"Continue","menu":"☰ Menu","jump":"Jump","climb":"Climb","run":"Run","light":"Light","hp":"HP","reset":"Choosing a new mode resets your saved progress.","follow":"Follow the blue beams of light.","crystal":"You found a light crystal!","swim":"The sea is freezing! Back to shore.","hit":"A shadow hurt you!","lit":"The lighthouse is lit! Look at the sea…","need":"{n} more crystals needed for the lighthouse.","zones":["Lighthouse Square","Whispering Forest","Old Ruins","Windy Cliffs","Mushroom Valley"],"notes":[["Grandpa's journal: Forest","The night Ada was born, I lit the lamp for her. It seemed to shine brighter."],["Grandpa's journal: Ruins","The mist shadows look scary. Really, they are only shy of the light."],["Grandpa's journal: Cliffs","If I ever lose my way, I know Ada will find a way to light that lamp."],["Grandpa's journal: Mushroom Valley","The mushrooms glow at night. Little Ada called them her field of stars."]],"allc":"You have every crystal. Run to the lighthouse!","endT":"Grandpa is home","end":["The light cut through the fog. A small boat appeared on the horizon.","“I knew it,” said Grandpa, hugging you. “My little lighthouse keeper.”","THE END"],"endB":"Keep exploring","deadT":"The shadows got you","dead":"You are out of health. The adventure starts over.","again":"Try again"},"ru":{"title":"Последний маяк","intro":["Ты — Ада. Твой дедушка Юсуф — смотритель маяка на Туманном острове.","Три ночи назад маяк погас. Дедушка всё ещё в море и ищет дорогу домой сквозь туман.","Свет маяка разлетелся по острову кристаллами. Собери их и снова зажги маяк."],"help":"Слева: ходьба • Справа: камера • Бег • В прыжке — Лезть • Свет: гонит тени","modes":["Легко","Средне","Сложно"],"go":"Продолжить","menu":"☰ Меню","jump":"Прыжок","climb":"Лезть","run":"Бег","light":"Свет","hp":"ХП","reset":"Новый режим сотрёт сохранённый прогресс.","follow":"Иди к голубым лучам света.","crystal":"Ты нашла кристалл света!","swim":"Море ледяное! Ты вернулась на берег.","hit":"Тень ранила тебя!","lit":"Маяк горит! Посмотри на море…","need":"Для маяка нужно ещё кристаллов: {n}.","zones":["Площадь маяка","Шепчущий лес","Старые руины","Ветреные скалы","Грибная долина"],"notes":[["Дневник деда: Лес","В ночь, когда родилась Ада, я зажёг маяк для неё. Он светил будто ярче."],["Дневник деда: Руины","Туманные тени кажутся страшными. На самом деле они просто боятся света."],["Дневник деда: Скалы","Если я собьюсь с пути, я знаю: Ада найдёт способ зажечь маяк."],["Дневник деда: Грибная долина","Грибы светятся по ночам. Маленькая Ада звала их звёздным полем."]],"allc":"Все кристаллы у тебя. Беги к маяку!","endT":"Дедушка дома","end":["Свет пробил туман. На горизонте показалась лодка.","«Я знал, — сказал дедушка, обнимая тебя. — Мой маленький смотритель».","КОНЕЦ"],"endB":"Гулять по острову","deadT":"Тени победили","dead":"Здоровье кончилось. Приключение начинается заново.","again":"Ещё раз"},"ja":{"title":"最後の灯台","intro":["あなたはアダ。おじいちゃんのユスフは霧の島の灯台守です。","三日前の夜、灯台の明かりが消えました。おじいちゃんは今も霧の海で帰り道を探しています。","灯台の光はクリスタルになって島に散らばりました。集めて、もう一度灯台をともそう。"],"help":"左半分：移動 • 右半分：カメラ • 走る • ジャンプ中に登る • 光：影を追い払う","modes":["かんたん","ふつう","むずかしい"],"go":"つづける","menu":"☰ メニュー","jump":"ジャンプ","climb":"登る","run":"走る","light":"光","hp":"体力","reset":"新しいモードを選ぶと、セーブは消えます。","follow":"青い光の柱を目指そう。","crystal":"光のクリスタルを見つけた！","swim":"海は冷たい！岸に戻りました。","hit":"影にやられた！","lit":"灯台がともった！海を見て…","need":"灯台にはあと{n}個のクリスタルが必要です。","zones":["灯台の広場","ささやきの森","古い遺跡","風の岩場","キノコの谷"],"notes":[["おじいちゃんの日記：森","アダが生まれた夜、あの子のために灯をともした。光がいつもより明るく見えた。"],["おじいちゃんの日記：遺跡","霧の影は怖そうに見える。本当は光が苦手なだけだ。"],["おじいちゃんの日記：岩場","もし道に迷っても、アダはきっと灯台をともしてくれる。"],["おじいちゃんの日記：キノコの谷","キノコは夜に光る。小さいアダは星の畑と呼んでいた。"]],"allc":"クリスタルが全部そろった。灯台へ急ごう！","endT":"おじいちゃんが帰った","end":["光が霧を切り裂き、水平線に小さな船が現れました。","「信じていたよ」おじいちゃんはあなたを抱きしめました。「わしの小さな灯台守」","おわり"],"endB":"島を探検する","deadT":"影に負けた","dead":"体力がなくなりました。冒険は最初からです。","again":"もう一度"}};
+let lang='tr';try{lang=localStorage.getItem('sisadasi_dil')||(navigator.language||'tr').slice(0,2)}catch(e){}
+if(!T[lang])lang='en';
+let STR=T[lang];
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x172a52);
+scene.fog=new THREE.Fog(0x172a52,25,105);
+const camera=new THREE.PerspectiveCamera(62,1,.1,400);
+let rot=false,W=1,H=1;
+function resize(){rot=innerHeight>innerWidth;W=rot?innerHeight:innerWidth;H=rot?innerWidth:innerHeight;
+ const a=$('app').style;a.width=W+'px';a.height=H+'px';a.transform=rot?`translateX(${innerWidth}px) rotate(90deg)`:'none';
+ renderer.setSize(W,H,false);camera.aspect=W/H;camera.fov=58;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+
+const hemi=new THREE.HemisphereLight(0x9fb8ff,0x2b3a2a,.75);scene.add(hemi);
+const moonL=new THREE.DirectionalLight(0xbfd0ff,.65);moonL.position.set(-20,40,10);scene.add(moonL);
+
+// sabit rastgelelik: ada her seferinde aynı
+let seed=7;const rnd=(a=0,b=1)=>{seed=(seed*16807)%2147483647;return a+(b-a)*seed/2147483647};
+const mats={};
+const mat=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c,flatShading:true}));
+const glow=c=>new THREE.MeshBasicMaterial({color:c});
+function mesh(geo,m,x,y,z,parent=scene){const o=new THREE.Mesh(geo,typeof m==='number'?mat(m):m);o.position.set(x,y,z);parent.add(o);return o}
+const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+const cyl=(a,b,h,s=8)=>new THREE.CylinderGeometry(a,b,h,s);
+const ball=(r,d=0)=>new THREE.IcosahedronGeometry(r,d);
+
+const R=78, circles=[], blocks=[];
+// ada, kumsal, deniz
+mesh(cyl(R,R-3,3,40),0x3f6b4a,0,-1.5,0);
+mesh(cyl(R+4,R+7,2,40),0xb59f72,0,-1.55,0);
+const seaGeo=new THREE.PlaneGeometry(420,420,50,50);seaGeo.rotateX(-Math.PI/2);
+const sea=mesh(seaGeo,new THREE.MeshLambertMaterial({color:0x1d4a78,flatShading:true,transparent:true,opacity:.92}),0,-1.3,0);
+// yıldızlar ve ay
+const sp=[];for(let i=0;i<500;i++){const a=rnd(0,6.28),h=rnd(.08,1.4);sp.push(Math.cos(a)*Math.cos(h)*190,Math.sin(h)*190,Math.sin(a)*Math.cos(h)*190)}
+const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:1.6,sizeAttenuation:false,fog:false})));
+mesh(ball(8,2),new THREE.MeshBasicMaterial({color:0xfff3cf,fog:false}),-90,80,-140);
+
+// yollar
+[[-44,-4],[44,-4],[0,42],[0,-44]].forEach(([x,z])=>{for(let i=1;i<23;i++){const t=i/23;mesh(cyl(.9,1,.08,7),0x8d8468,x*t+rnd(-.5,.5),.04,-12+(z+12)*t)}});
+
+// her bölgede 5 kristal yeri: orman, harabe, kayalık, mantar vadisi
+const SPOTS=[
+ [[-34,-4,1.2],[-58,12,1.2],[-50,-24,1.2],[-66,-6,1.2],[-36,22,1.2]],
+ [[50,-9,4.8],[47,-1,1.2],[55,8,1.2],[60,-14,1.2],[45,17,3.6]],
+ [[3.5,40.5,3.4],[0,50.5,6.4],[18,52,1.2],[-17.5,51,3.4],[-8,68,1.2]],
+ [[0,-44,1.2],[-18,-56,1.2],[23,-55,3.4],[4,-68,1.2],[-30,-42,1.2]]];
+const trees=[], keep=SPOTS.flat().map(p=>[p[0],p[1]]);
+const free=(x,z,m)=>keep.every(([a,b])=>Math.hypot(x-a,z-b)>m);
+function tree(x,z,s){if(!free(x,z,2.8))return;const t=new THREE.Group();scene.add(t);trees.push({g:t,x,z,r:1.7*s,h:4.4*s});
+ const add=(geo,c,y)=>mesh(geo,c,x,y,z,t);add(cyl(.22*s,.34*s,1.6*s,6),0x6b4630,.8*s);
+ [0,1,2].forEach(i=>add(new THREE.ConeGeometry((1.6-i*.38)*s,1.5*s,7),[0x24563f,0x2d6a4a,0x37805a][i],(1.9+i*.8)*s));
+ circles.push({x,z,r:.4*s})}
+// orman (batı)
+for(let i=0;i<130;i++){const x=rnd(-73,-25),z=rnd(-32,30);if(Math.hypot(x,z)<75&&Math.abs(z+4)>2.6)tree(x,z,rnd(.8,1.35))}
+for(let i=0;i<80;i++){const a=rnd(0,6.28),d=rnd(30,74),x=Math.cos(a)*d,z=Math.sin(a)*d;if(Math.abs(x)>24&&Math.abs(z)>24)tree(x,z,rnd(.7,1.1))}
+// çiçekler, taşlar
+for(let i=0;i<450;i++){const a=rnd(0,6.28),d=rnd(5,75),x=Math.cos(a)*d,z=Math.sin(a)*d;
+ if(i%4)mesh(new THREE.ConeGeometry(.12,rnd(.25,.55),4),0x5c9460,x,.18,z);else mesh(ball(.11),glow([0xffe08a,0x9ae6ff,0xffb3d1][i%3]),x,.25,z)}
+
+function block(x,z,w,d,top,color,h=top){const o=mesh(box(w,h,d),color,x,top-h/2,z);blocks.push({x,z,w:w/2,d:d/2,top,bottom:top-h});return o}
+// harabe (doğu): basamaklar ve sütunlar
+block(42,-8,3,3,1.2,0x8b8fa3);block(46,-8,3,3,2.4,0x959aae);block(50,-9,4,4,3.6,0xa2a7bb);
+block(42,14,3,3,1.2,0x8b8fa3);block(45,17,3,3,2.4,0x959aae);
+block(51,4,8,1,2.2,0x767b90);block(55,0,1,7,3,0x767b90);
+for(let i=0;i<8;i++){const a=i/8*6.28,x=47+Math.cos(a)*7,z=-1+Math.sin(a)*7,h=rnd(1.5,5);
+ mesh(cyl(.55,.65,h,8),0xaeb2c4,x,h/2,z);mesh(box(1.5,.3,1.5),0x8b8fa3,x,h,z);circles.push({x,z,r:.7})}
+// kayalık (güney): zıplama parkurları
+[[0,37,1.1],[3.5,40.5,2.2],[0,44,3.3],[-4,47,4.3],[0,50.5,5.2],[-14,48,1.1],[-17.5,51,2.2]].forEach(([x,z,t],i)=>block(x,z,3,3,t,i%2?0x66707f:0x737d8c,.8));
+for(let i=0;i<60;i++){const x=rnd(-35,35),z=rnd(45,73);if(Math.hypot(x,z)<76&&Math.abs(x)>7&&free(x,z,4)){const s=rnd(.8,2.4);block(x,z,s*1.5,s*1.5,s*1.25,s>1.5?0x4f5866:0x687383)}}
+// tırmanma sandıkları
+[[-9,-5,1.1],[-10.8,-5,2.2],[13,6,1.6],[-20,9,1.4],[21,-14,1.7],[-8,6,2.9],[-6.2,6,2.9]].forEach(([x,z,t])=>block(x,z,1.8,1.8,t,0xa9743f));
+// mantar vadisi (kuzey)
+block(20,-52,3,3,1.1,0x7a5a9c,.8);block(23,-55,3,3,2.2,0x8d6ab0,.8);
+for(let i=0;i<55;i++){const x=rnd(-36,36),z=rnd(-73,-34),h=rnd(1,3);if(Math.hypot(x,z)>75||!free(x,z,4)||Math.abs(x)<3)continue;
+ mesh(cyl(.18,.3,h,6),0xd8d2c0,x,h/2,z);mesh(new THREE.SphereGeometry(h*.55,9,5,0,6.29,0,1.5),[0xb0486e,0x7b55b5,0x3f8f9c][i%3],x,h-.15,z);
+ mesh(ball(.13),glow(0xaef6ff),x,h*1.55-.05,z);circles.push({x,z,r:.35})}
+
+// kulübe
+mesh(box(5,3,4),0xc9a27a,10,1.5,-9);const roof=mesh(new THREE.ConeGeometry(4.1,2.2,4),0x9c4a3c,10,4.1,-9);roof.rotation.y=Math.PI/4;
+mesh(box(1,1.8,.1),0x4a3022,10,.9,-6.95);mesh(box(.9,.8,.1),glow(0xffc566),11.6,1.7,-6.95);blocks.push({x:10,z:-9,w:2.5,d:2,top:9,bottom:0});
+
+// fener
+const LZ=-14;
+mesh(cyl(4,4.4,.6,16),0x80879a,0,.3,LZ);
+for(let i=0;i<5;i++)mesh(cyl(2.3-i*.22-.22,2.3-i*.22,2.4,14),i%2?0xc4473a:0xeee6d5,0,1.8+i*2.4,LZ);
+mesh(cyl(1.8,1.8,.3,14),0x333a4d,0,12.9,LZ);
+const lampM=new THREE.MeshBasicMaterial({color:0x39425c});mesh(cyl(1,1,1.6,10),lampM,0,13.8,LZ);
+mesh(new THREE.ConeGeometry(1.5,1.3,14),0xc4473a,0,15.2,LZ);
+circles.push({x:0,z:LZ,r:2.4});
+const beam=new THREE.Group();beam.position.set(0,13.8,LZ);beam.visible=false;scene.add(beam);
+const bm=new THREE.MeshBasicMaterial({color:0xffe9a0,transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,fog:false});
+[1,-1].forEach(s=>{const c=mesh(new THREE.ConeGeometry(6,50,20,1,true),bm,s*25,0,0,beam);c.rotation.z=s*Math.PI/2});
+const lampLight=new THREE.PointLight(0xffd27a,0,70);lampLight.position.set(0,14,LZ+3);scene.add(lampLight);
+// dedenin teknesi
+const boat=new THREE.Group();scene.add(boat);boat.visible=false;boat.position.set(20,-.9,-135);
+mesh(box(2.4,.8,4.6),0x7a4a2e,0,0,0,boat);mesh(cyl(.1,.1,3.4),0x4a3022,0,2,0,boat);
+mesh(new THREE.ConeGeometry(1.3,2.6,3),0xeee6d5,0,2.5,.3,boat);mesh(ball(.3),glow(0xffc566),0,.9,-1.8,boat);
+
+// kahraman
+const hero=new THREE.Group(), body=new THREE.Group();hero.add(body);scene.add(hero);
+const legs=[-.22,.22].map(x=>{const g=new THREE.Group();g.position.set(x,.6,0);body.add(g);mesh(box(.26,.6,.28),0x2e3a5c,0,-.3,0,g);return g});
+mesh(cyl(.3,.52,.9,8),0xf2b233,0,1.05,0,body);
+const arms=[-.45,.45].map(x=>{const g=new THREE.Group();g.position.set(x,1.4,0);body.add(g);mesh(box(.17,.62,.19),0xd99a22,0,-.3,0,g);mesh(ball(.12),0xf1c29b,0,-.66,0,g);return g});
+mesh(ball(.42,1),0xf1c29b,0,1.85,0,body);
+mesh(new THREE.SphereGeometry(.47,10,8,0,6.29,0,1.6),0xd9482f,0,1.95,-.03,body);
+[-.15,.15].forEach(x=>mesh(ball(.055),glow(0x1a1a28),x,1.85,.4,body));
+mesh(box(.2,.28,.2),glow(0xffd66b),.6,-.0+.95,.25,body);
+const lantern=new THREE.PointLight(0xffbf66,1.1,13);lantern.position.set(.6,1.3,.5);body.add(lantern);
+const shadowDisc=mesh(new THREE.CircleGeometry(.5,16),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}),0,0,0);
+shadowDisc.rotation.x=-Math.PI/2;
+const ring=mesh(new THREE.RingGeometry(.85,1,40),new THREE.MeshBasicMaterial({color:0xffdf8a,transparent:true,side:THREE.DoubleSide,depthWrite:false}),0,0,0);
+ring.rotation.x=-Math.PI/2;ring.visible=false;
+
+const MODES=[{see:9,leash:14,hp:3,n:[3,3,3,0],speed:3.6,cool:2.5},{see:17,leash:28,hp:2,n:[4,4,4,3],speed:5.2,cool:5},{see:26,leash:45,hp:1,n:[5,5,5,5],speed:6.8,cool:8}];
+let mode=0,NEED=9;
+const crystals=SPOTS.flatMap((list,zn)=>list.map(([x,z,y],k)=>{
+ const g=new THREE.Group();g.position.set(x,y,z);scene.add(g);
+ mesh(new THREE.OctahedronGeometry(.45),glow(0x8ff3ff),0,0,0,g);
+ mesh(ball(.85,1),new THREE.MeshBasicMaterial({color:0x6fdcff,transparent:true,opacity:.22,depthWrite:false}),0,0,0,g);
+ mesh(cyl(.1,.3,24,6),new THREE.MeshBasicMaterial({color:0x7fe8ff,transparent:true,opacity:.2,depthWrite:false,fog:false}),0,12,0,g);
+ return{g,x,y,z,zn,k,got:false,on:false,i:zn*5+k}}));
+
+// sis gölgeleri
+const shades=[[-40,2],[-55,-12],[-48,16],[43,3],[52,-6],[50,14],[9,45],[-11,42],[-12,-50],[14,-46]].map(([x,z])=>{
+ const g=new THREE.Group();scene.add(g);
+ const m=new THREE.MeshLambertMaterial({color:0x2a1c45,transparent:true,opacity:.85});
+ mesh(ball(.75,1),m,0,1,0,g);mesh(new THREE.ConeGeometry(.65,1.1,7),m,0,.25,0,g).rotation.x=Math.PI;
+ [-.25,.25].forEach(e=>mesh(ball(.11),glow(0xd48bff),e,1.15,.68,g));
+ g.position.set(x,0,z);return{g,hx:x,hz:z,off:0}});
+
+// ses: tamamen kodla
+let ac,muted=false,nextNote=0;
+function initAudio(){if(ac){ac.resume();return}try{ac=new (window.AudioContext||window.webkitAudioContext)();
+ const n=ac.sampleRate*4,buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);let l=0;
+ for(let i=0;i<n;i++){l=(l+.02*(Math.random()*2-1))/1.02;d[i]=l*3*(.55+.45*Math.sin(i/n*6.283))}
+ const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=buf;s.loop=true;f.type='lowpass';f.frequency.value=500;g.gain.value=.12;s.connect(f);f.connect(g);g.connect(ac.destination);s.start()}catch(e){ac=null}}
+function tone(f,dur=.3,type='sine',vol=.12,delay=0,end){if(!ac||muted)return;const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();
+ o.type=type;o.frequency.setValueAtTime(f,t);if(end)o.frequency.exponentialRampToValueAtTime(end,t+dur);
+ g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+ o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+dur+.05)}
+
+// durum ve kayıt
+const P={x:0,y:0,z:-3,vy:0,ground:true,face:0,kx:0,kz:0};
+let playing=false,won=false,wonT=0,pulse=9,cool=0,yaw=0,pitch=.42,walk=0,time=0,msgT=0;
+const KEY='sisadasi2';
+let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+function save(){saved={mode,got:crystals.filter(c=>c.got).map(c=>c.i),won,hp};try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}}
+const total=()=>crystals.filter(c=>c.got).length;
+let hp=3,safe=0;
+const count=()=>{$('count').textContent='✦ '+total()+' / '+NEED+' • '+STR.modes[mode];
+ $('hplab').textContent='❤ '+STR.hp+' '+hp+' / '+MODES[mode].hp;
+ $('bar').innerHTML=Array.from({length:MODES[mode].hp},(_,i)=>`<i class="${i<hp?'on':''}"></i>`).join('')};
+function setMode(m,got=[],w=false,h){
+ mode=m;hp=h||MODES[m].hp;safe=0;NEED=MODES[m].n.reduce((a,b)=>a+b);
+ crystals.forEach(c=>{c.on=c.k<MODES[m].n[c.zn];c.got=c.on&&got.includes(c.i);c.g.visible=c.on&&!c.got});
+ won=false;wonT=0;beam.visible=boat.visible=false;lampM.color.set(0x39425c);lampLight.intensity=0;scene.fog.far=105;boat.position.z=-135;
+ shades.forEach(s=>{s.off=3;s.g.visible=true;s.g.position.set(s.hx,0,s.hz)});
+ Object.assign(P,{x:0,y:0,z:-3,vy:0,kx:0,kz:0,face:0});yaw=0;cool=0;run=runCool=0;climb=null;
+ if(w)light();count()}
+function hint(t,s=4){$('hint').textContent=t;msgT=s}
+function release(){keys={};stick.x=stick.y=0;joyId=camId=null;$('joy').style.left=$('joy').style.top=$('joy').style.bottom='';placeJoy()}
+function show(title,html,btn){playing=false;release();$('title').textContent=title;$('text').innerHTML=html;$('go').textContent=btn;$('go').classList.remove('hide');$('modes').classList.add('hide');$('ov').classList.remove('hide');$('langs').classList.add('hide');fit()}
+const introHTML=()=>STR.intro.map(x=>`<p>${x}</p>`).join('')+`<p style="opacity:.75;font-size:12px">${STR.help}</p>`;
+// kart ekrana sığmazsa küçült
+function fit(){const c=document.querySelector('.card');c.style.transform='none';c.style.maxHeight='none';const k=Math.min(1,(H-16)/c.offsetHeight);c.style.flexShrink=0;c.style.transform=`scale(${k})`}
+function labels(){document.documentElement.lang=lang;$('menu').textContent=STR.menu;$('light').textContent=STR.light;
+ document.querySelectorAll('[data-m]').forEach((b,i)=>b.textContent=STR.modes[i]+' • '+MODES[i].n.reduce((a,b)=>a+b)+' • ❤'+MODES[i].hp);
+ document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('sel',b.dataset.l===lang));$('hint').textContent='';$('zone').textContent=STR.zones[0];count()}
+function menu(){playing=false;release();$('langs').classList.remove('hide');$('title').textContent=STR.title;$('text').innerHTML=introHTML()+(saved?`<p style="font-size:12px">${STR.reset}</p>`:'');
+ $('go').textContent=STR.go;$('go').classList.toggle('hide',!saved);$('modes').classList.remove('hide');$('ov').classList.remove('hide');fit()}
+document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{lang=b.dataset.l;STR=T[lang];try{localStorage.setItem('sisadasi_dil',lang)}catch(e){}labels();menu()});
+function light(){won=true;beam.visible=true;lampM.color.set(0xfff0b0);lampLight.intensity=.7;boat.visible=true;shades.forEach(s=>s.g.visible=false);scene.fog.far=230}
+
+function collect(c){c.got=true;c.g.visible=false;count();save();
+ [523,659,784,1047].forEach((f,i)=>tone(f,.45,'triangle',.14,i*.08));
+ if(crystals.filter(k=>k.on&&k.zn===c.zn).every(k=>k.got)){const n=STR.notes[c.zn];
+  show(n[0],`<p><i>“${n[1]}”</i></p>`+(total()===NEED?`<p><b>${STR.allc}</b></p>`:''),STR.go)}
+ else hint(STR.crystal)}
+
+// kontroller
+let keys={},joyId=null,camId=null,jx=0,jy=0,lx=0,ly=0;const stick={x:0,y:0};
+function placeJoy(){const j=$('joy');jx=j.offsetLeft+60;jy=j.offsetTop+60;setKnob(0,0)}
+function setKnob(dx,dy){$('knob').style.left=jx+dx-26+'px';$('knob').style.top=jy+dy-26+'px'}
+const local=e=>rot?[e.clientY,innerWidth-e.clientX]:[e.clientX,e.clientY];
+addEventListener('resize',()=>{release();if(!$('ov').classList.contains('hide'))fit()});placeJoy();
+canvas.addEventListener('pointerdown',e=>{if(!playing)return;canvas.setPointerCapture(e.pointerId);const[x,y]=local(e);
+ if(x<W*.5){if(joyId!==null)return;joyId=e.pointerId;jx=x;jy=y;$('joy').style.left=jx-60+'px';$('joy').style.top=jy-60+'px';$('joy').style.bottom='auto';setKnob(0,0)}
+ else if(camId===null){camId=e.pointerId;lx=x;ly=y}});
+canvas.addEventListener('pointermove',e=>{const[x,y]=local(e);
+ if(e.pointerId===joyId){let dx=x-jx,dy=y-jy;const d=Math.hypot(dx,dy);if(d>55){dx*=55/d;dy*=55/d}stick.x=dx/55;stick.y=dy/55;setKnob(dx,dy)}
+ else if(e.pointerId===camId){yaw-=(x-lx)*.007;pitch=Math.max(.12,Math.min(1.1,pitch+(y-ly)*.005));lx=x;ly=y}});
+const up=e=>{if(e.pointerId===joyId){joyId=null;stick.x=stick.y=0;$('joy').style.left=$('joy').style.top=$('joy').style.bottom='';placeJoy()}if(e.pointerId===camId)camId=null};
+canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
+addEventListener('contextmenu',e=>e.preventDefault());
+// tırmanma: engel boyun en fazla %75'i kadarsa
+const BODY=2.4,RUN_TIME=3,RUN_WAIT=2;
+let ledge=null,climb=null,run=0,runCool=0,baseY=0;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function findLedge(){if(P.ground||climb)return null;const fx=Math.sin(P.face),fz=Math.cos(P.face);
+ for(const d of [.45,.8,1.15]){const x=P.x+fx*d,z=P.z+fz*d;
+  for(const b of blocks){const h=b.top-P.y;
+   if(h<.3||h>BODY||b.top-baseY>BODY*1.25+.01||b.bottom>P.y+1.8||Math.abs(x-b.x)>b.w+.1||Math.abs(z-b.z)>b.d+.1)continue;
+   const tx=clamp(P.x+fx*(d+.6),b.x-b.w+.35,b.x+b.w-.35),tz=clamp(P.z+fz*(d+.6),b.z-b.d+.35,b.z+b.d-.35);
+   // üstte yer var mı
+   if(blocks.some(o=>o!==b&&Math.abs(tx-o.x)<o.w+.2&&Math.abs(tz-o.z)<o.d+.2&&o.top>b.top+.05&&o.bottom<b.top+1.8))continue;
+   let hx=clamp(P.x,b.x-b.w-.4,b.x+b.w+.4),hz=clamp(P.z,b.z-b.d-.4,b.z+b.d+.4);
+   return{tx,tz,top:b.top,hx,hz}}}
+ return null}
+function sprint(){if(!playing||run>0||runCool>0||climb)return;run=RUN_TIME;tone(330,.25,'triangle',.08,0,660)}
+function solid(p){const r=.65;
+ for(const o of circles){if(!o.r)continue;const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz),m=o.r+r;if(d<m&&d>0){p.x=o.x+dx/d*m;p.z=o.z+dz/d*m}}
+ for(const b of blocks){if(b.bottom>1.8)continue;const dx=p.x-b.x,dz=p.z-b.z,ox=b.w+r-Math.abs(dx),oz=b.d+r-Math.abs(dz);
+  if(ox>0&&oz>0){if(ox<oz)p.x+=dx<0?-ox:ox;else p.z+=dz<0?-oz:oz}}}
+function climbStep(dt){const c=climb;c.t+=dt/.95;const t=Math.min(1,c.t),ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
+ const a=ease(t/.15),up=ease((t-.12)/.53),over=ease((t-.6)/.4);
+ P.x=c.x0+(c.hx-c.x0)*a+(c.tx-c.hx)*over;P.z=c.z0+(c.hz-c.z0)*a+(c.tz-c.hz)*over;
+ const hang=Math.max(c.base,c.top-1.9);P.y=c.y0+(hang-c.y0)*a+(c.top-hang)*up;P.vy=0;
+ if(t>=1){P.y=c.top;P.ground=true;climb=null}}
+function animate(moving){body.rotation.x=0;body.position.y=0;
+ if(climb){const t=clamp(climb.t,0,1),pull=clamp((t-.45)/.4,0,1),end=clamp((t-.82)/.18,0,1);
+  // uzan, kendini çek, dizini at, doğrul
+  const arm=(-2.9+2.3*pull)*(1-end);arms[0].rotation.x=arm+Math.sin(t*16)*.25*(1-pull);arms[1].rotation.x=arm-Math.sin(t*16)*.25*(1-pull);
+  legs[0].rotation.x=(pull>0?-1.5*Math.sin(pull*Math.PI*.8):Math.sin(t*18)*.6)*(1-end);legs[1].rotation.x=(pull>0?.35:-Math.sin(t*18)*.6)*(1-end);
+  body.rotation.x=(.1+.55*Math.sin(pull*Math.PI))*(1-end);return}
+ const air=!P.ground,sw=moving&&!air?Math.sin(walk)*(run>0?1.25:.8):0;
+ legs[0].rotation.x=air?-.5:sw;legs[1].rotation.x=air?.3:-sw;
+ arms[0].rotation.x=air?-2.2:-sw;arms[1].rotation.x=air?-2.2:sw;
+ if(run>0&&moving){body.rotation.x=.28;body.position.y=Math.abs(Math.sin(walk))*.1}}
+function jump(){if(!playing||climb)return;const l=findLedge();
+ if(l){climb=Object.assign(l,{t:0,x0:P.x,y0:P.y,z0:P.z,base:baseY});P.ground=false;P.kx=P.kz=0;P.face=Math.atan2(l.tx-l.hx,l.tz-l.hz);tone(220,.15,'triangle',.1);tone(330,.15,'triangle',.1,.45);return}
+ if(P.ground){baseY=P.y;P.vy=10.5;P.ground=false;tone(280,.2,'square',.05,0,560)}}
+function flash(){if(!playing||cool>0)return;cool=MODES[mode].cool;pulse=0;tone(180,.6,'sawtooth',.08,0,900);
+ shades.forEach(s=>{if(Math.hypot(s.g.position.x-P.x,s.g.position.z-P.z)<8){s.off=14;s.g.position.set(s.hx,0,s.hz)}})}
+$('jump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});
+$('run').addEventListener('pointerdown',e=>{e.preventDefault();sprint()});
+$('light').addEventListener('pointerdown',e=>{e.preventDefault();flash()});
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'){e.preventDefault();jump()}if(e.code==='KeyE')flash();if(e.code.startsWith('Shift'))sprint()});
+addEventListener('keyup',e=>keys[e.code]=0);
+$('snd').onclick=()=>{muted=!muted;$('snd').textContent=muted?'🔇':'🔊';if(ac)muted?ac.suspend():ac.resume()};
+function start(){initAudio();if(muted&&ac)ac.suspend();$('ov').classList.add('hide');playing=true;hint(STR.follow,6);
+ // destekleyen telefonlarda tam ekran + yatay kilit
+ try{const f=document.documentElement.requestFullscreen;if(f&&matchMedia('(pointer:coarse)').matches)f.call(document.documentElement).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}}
+let loaded=false;
+$('go').onclick=()=>{if(!loaded){setMode(saved.mode,saved.got,saved.won,saved.hp);loaded=true}start()};
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{setMode(+b.dataset.m);loaded=true;save();start()});
+$('menu').onclick=menu;
+
+function update(dt){
+ let ix=stick.x+((keys.KeyD||keys.ArrowRight)?1:0)-((keys.KeyA||keys.ArrowLeft)?1:0);
+ let iz=stick.y+((keys.KeyS||keys.ArrowDown)?1:0)-((keys.KeyW||keys.ArrowUp)?1:0);
+ if(run>0){run-=dt;if(run<=0){run=0;runCool=RUN_WAIT}}else if(runCool>0)runCool-=dt;
+ if(climb){climbStep(dt);ix=iz=0}
+ const len=Math.hypot(ix,iz);if(len>1){ix/=len;iz/=len}
+ const s=Math.sin(yaw),c=Math.cos(yaw),mx=ix*c+iz*s,mz=-ix*s+iz*c,speed=8.5*(run>0?1.75:1);
+ if(!climb){
+ let nx=P.x+(mx*speed+P.kx)*dt,nz=P.z+(mz*speed+P.kz)*dt;P.kx*=.9;P.kz*=.9;
+ for(const o of circles){if(!o.r)continue;const dx=nx-o.x,dz=nz-o.z,d=Math.hypot(dx,dz),m=o.r+.4;if(d<m&&d>0){nx=o.x+dx/d*m;nz=o.z+dz/d*m}}
+ for(const b of blocks){const hit=(x,z)=>Math.abs(x-b.x)<b.w+.35&&Math.abs(z-b.z)<b.d+.35;
+  if(P.y<b.top-.25&&P.y+1.8>b.bottom&&hit(nx,nz)){if(!hit(P.x,nz))nx=P.x;else if(!hit(nx,P.z))nz=P.z;else{nx=P.x;nz=P.z}}}
+ P.x=nx;P.z=nz;
+ const oy=P.y;P.vy-=26*dt;P.y+=P.vy*dt;P.ground=false;
+ let floor=Math.hypot(P.x,P.z)<R+4?0:-9;
+ for(const b of blocks)if(Math.abs(P.x-b.x)<b.w+.25&&Math.abs(P.z-b.z)<b.d+.25&&oy>=b.top-.26)floor=Math.max(floor,b.top);
+ if(P.y<=floor){P.y=floor;P.vy=0;P.ground=true}
+ if(P.ground)baseY=P.y;
+ if(P.y<-3){P.x=0;P.y=0;P.z=-3;P.vy=0;hint(STR.swim)}
+ }
+ if(len>.1){const t=Math.atan2(mx,mz);let d=t-P.face;d=Math.atan2(Math.sin(d),Math.cos(d));P.face+=d*Math.min(1,dt*14);walk+=dt*(run>0?17:11)*Math.min(1,len)}
+
+ for(const k of crystals)if(k.on&&!k.got&&Math.hypot(P.x-k.x,P.z-k.z)<1.4&&Math.abs(P.y+1.1-k.y)<1.6){collect(k);break}
+ if(!won)for(const e of shades){const g=e.g;
+  if(e.off>0){e.off-=dt;g.visible=false;continue}g.visible=true;
+  const dx=P.x-g.position.x,dz=P.z-g.position.z,d=Math.hypot(dx,dz),chase=d<MODES[mode].see&&Math.hypot(P.x-e.hx,P.z-e.hz)<MODES[mode].leash;
+  const tx=chase?P.x:e.hx+Math.sin(time*.5+e.hx)*3,tz=chase?P.z:e.hz+Math.cos(time*.4+e.hz)*3;
+  const ax=tx-g.position.x,az=tz-g.position.z,ad=Math.hypot(ax,az);
+  if(ad>.2){const v=chase?MODES[mode].speed:MODES[mode].speed/2;g.position.x+=ax/ad*v*dt;g.position.z+=az/ad*v*dt;g.rotation.y=Math.atan2(ax,az)}
+  solid(g.position);
+  if(Math.hypot(P.x-g.position.x,P.z-g.position.z)<1.2&&P.y<1&&!climb&&safe<=0){P.kx=dx/(d||1)*22;P.kz=dz/(d||1)*22;P.vy=6;e.off=3;safe=2;hp--;tone(200,.5,'sawtooth',.1,0,60);
+   if(hp<=0){setMode(mode);save();show(STR.deadT,`<p>${STR.dead}</p>`,STR.again);return}
+   count();save();hint(STR.hit)}}
+
+ const near=Math.hypot(P.x,P.z-LZ)<5.5;
+ if(!won&&near){if(total()===NEED){light();save();wonT=6;hint(STR.lit,6);[262,330,392,523,659,784].forEach((f,i)=>tone(f,1.6,'triangle',.12,i*.22))}
+  else if(msgT<=0)hint(STR.need.replace('{n}',NEED-total()),2)}
+ $('zone').textContent=STR.zones[P.x<-24?1:P.x>28?2:P.z>28?3:P.z<-32?4:0];
+}
+
+const target=new THREE.Vector3(),want=new THREE.Vector3();
+let last=0;
+function frame(ms){
+ requestAnimationFrame(frame);
+ const dt=Math.min(.033,(ms-last)/1000||.016);last=ms;time+=dt;
+ if(playing){update(dt);cool-=dt;safe-=dt;msgT-=dt;if(msgT<=0)$('hint').textContent='';
+  if(wonT>0){wonT-=dt;if(wonT<=0)show(STR.endT,`<p>${STR.end[0]}</p><p><i>${STR.end[1]}</i></p><p><b>${STR.end[2]}</b></p>`,STR.endB)}
+  if(ac&&!muted&&ac.currentTime>nextNote){const sc=[220,262,294,330,392,440];tone(sc[Math.random()*6|0],2.5,'sine',.045);nextNote=ac.currentTime+1.1+Math.random()}}
+ $('light').style.opacity=cool>0?.35:1;$('light').textContent=cool>0?Math.ceil(cool):STR.light;
+ hero.position.set(P.x,P.y,P.z);hero.rotation.y=P.face;
+ const moving=Math.hypot(stick.x,stick.y)>.1||keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight;
+ animate(moving);hero.visible=!(safe>0&&Math.floor(time*10)%2);
+ ledge=playing?findLedge():null;const jb=$('jump'),lab=ledge||climb?STR.climb:STR.jump;if(jb.textContent!==lab){jb.textContent=lab;jb.classList.toggle('climb',lab===STR.climb)}
+ const rb=$('run'),rl=run>0?'⚡'+Math.ceil(run):runCool>0?String(Math.ceil(runCool)):STR.run;if(rb.textContent!==rl)rb.textContent=rl;rb.style.opacity=run<=0&&runCool>0?.35:1;
+ let fy=Math.hypot(P.x,P.z)<R+4?0:-1.2;for(const b of blocks)if(Math.abs(P.x-b.x)<b.w&&Math.abs(P.z-b.z)<b.d&&b.top<=P.y+.1)fy=Math.max(fy,b.top);
+ shadowDisc.position.set(P.x,fy+.1,P.z);
+ pulse+=dt;ring.visible=pulse<.6;if(ring.visible){ring.position.set(P.x,P.y+.3,P.z);ring.scale.setScalar(1+pulse*13);ring.material.opacity=1-pulse/.6}
+ lantern.intensity=1.1+(pulse<.6?3*(1-pulse/.6):0);
+ crystals.forEach(k=>{k.g.children[0].rotation.y=time*2;k.g.children[0].position.y=k.g.children[1].position.y=Math.sin(time*2+k.i)*.18});
+ shades.forEach(e=>e.g.position.y=.2+Math.sin(time*3+e.hx)*.2);
+ const a=seaGeo.attributes.position;for(let i=0;i<a.count;i++)a.setY(i,Math.sin(a.getX(i)*.2+time)*.22+Math.cos(a.getZ(i)*.25+time*1.3)*.22);a.needsUpdate=true;
+ beam.rotation.y=time*.6;
+ if(boat.visible){boat.position.z+=(-92-boat.position.z)*dt*.2;boat.position.y=-.8+Math.sin(time*1.5)*.15}
+ const D=9.5;target.set(P.x,P.y+1.8,P.z);
+ want.set(P.x+Math.sin(yaw)*Math.cos(pitch)*D,P.y+1.8+Math.sin(pitch)*D,P.z+Math.cos(yaw)*Math.cos(pitch)*D);
+ camera.position.lerp(want,1-Math.pow(.001,dt));camera.lookAt(target);
+ // kamerayla karakter arasına giren ağaçları gizle
+ const cx=camera.position.x-P.x,cz=camera.position.z-P.z,L=cx*cx+cz*cz||1;
+ for(const t of trees){const u=Math.max(0,Math.min(1,((t.x-P.x)*cx+(t.z-P.z)*cz)/L));
+  t.g.visible=!(u>.08&&Math.hypot(P.x+cx*u-t.x,P.z+cz*u-t.z)<t.r+.6&&P.y+1.2+(camera.position.y-P.y-1.2)*u<t.h+.8)}
+ renderer.render(scene,camera);
+}
+setMode(saved?saved.mode:0,saved?saved.got:[],saved?saved.won:false,saved?saved.hp:0);loaded=true;labels();menu();camera.position.set(0,7,9);requestAnimationFrame(frame);
+window.__g={P,crystals,shades,blocks,info:()=>({run,runCool,climbing:!!climb}),state:()=>({mode,NEED,hp,cool,yaw,rot})};
+</script>
+</body>
+</html>
